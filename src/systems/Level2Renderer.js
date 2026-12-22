@@ -21,9 +21,10 @@ import { HAZARD_PHASE } from './HazardManager.js';
 export class Level2Renderer {
   constructor(ctx) {
     this.ctx = ctx;
+    this.colorblindMode = false;
   }
 
-  render(game) {
+  render(game, hoverPoint = null) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, L2_CANVAS_WIDTH, L2_CANVAS_HEIGHT);
 
@@ -55,6 +56,14 @@ export class Level2Renderer {
 
     if (game.hazards.phase !== HAZARD_PHASE.IDLE) {
       this.drawHazardBanner(ctx, game);
+    }
+
+    if (hoverPoint && !game.dragState && game.gameState === 'playing') {
+      this.drawTooltip(ctx, game, hoverPoint);
+    }
+
+    if (game.paused && game.gameState === 'playing') {
+      this.drawPauseOverlay(ctx);
     }
 
     if (game.gameState !== 'playing') {
@@ -346,7 +355,7 @@ export class Level2Renderer {
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(meta.symbol, 0, -1);
+      ctx.fillText(this.colorblindMode ? `${meta.symbol}${p.patternTag}` : meta.symbol, 0, -1);
 
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 10px system-ui, sans-serif';
@@ -411,7 +420,39 @@ export class Level2Renderer {
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(game.hazards.getLabel(), 620, 256);
+    ctx.fillText(`${game.hazards.getLabel()} (${Math.ceil(game.hazards.timer)}s)`, 620, 256);
+    ctx.restore();
+  }
+
+  drawTooltip(ctx, game, pt) {
+    const p = game.patients.find((item) => item.containsPoint(pt.x, pt.y));
+    if (!p) return;
+    const text = `${p.id} • ${p.categoryMeta.label} (${p.status})`;
+    ctx.save();
+    ctx.font = '600 11px system-ui, sans-serif';
+    const w = ctx.measureText(text).width + 16;
+    const tx = Math.min(L2_CANVAS_WIDTH - w - 8, Math.max(8, p.x - w / 2));
+    const ty = Math.max(8, p.y - 48);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = p.categoryMeta.color;
+    ctx.lineWidth = 1.5;
+    this.roundRect(ctx, tx, ty, w, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, tx + w / 2, ty + 16);
+    ctx.restore();
+  }
+
+  drawPauseOverlay(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+    ctx.fillRect(0, 0, L2_CANVAS_WIDTH, L2_CANVAS_HEIGHT);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED — Press Space or Pause to Resume', L2_CANVAS_WIDTH / 2, L2_CANVAS_HEIGHT / 2);
     ctx.restore();
   }
 

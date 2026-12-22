@@ -189,3 +189,135 @@ canvas:active {
   border-left-color: var(--accent);
   color: #bae6fd;
 }
+
+.version-tag {
+  font-size: 11px;
+  background: #1e293b;
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  background: var(--panel);
+  border: 1px solid #334155;
+  border-radius: 14px;
+  max-width: 520px;
+  width: 100%;
+  padding: 18px 20px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.icon-btn {
+  padding: 4px 10px;
+}
+
+.modal-body p,
+.modal-body li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.legend-item {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12px;
+}
+
+.badge {
+  display: inline-block;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.badge.blue { color: #38bdf8; }
+.badge.amber { color: #fbbf24; }
+.badge.violet { color: #c084fc; }
+
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.summary-stats > div {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-stats span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.summary-stats strong {
+  font-size: 18px;
+  color: #f8fafc;
+}
+
+.summary-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+button.success-btn {
+  background: #059669;
+  border-color: #34d399;
+}
+
+@media (max-width: 720px) {
+  body {
+    padding: 8px;
+  }
+  .topbar {
+    padding: 10px;
+  }
+  button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}

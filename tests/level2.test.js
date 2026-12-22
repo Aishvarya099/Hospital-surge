@@ -187,4 +187,15 @@ test('Level 2 ends ONLY on 12 completions or timer expiration (not mistakes)', (
   winGame.completePatient(p);
   assert.equal(winGame.gameState, 'won');
   assert.equal(winGame.getHudState().progress, 12);
+
+  // Pause & 2x speed
+  winGame.reset();
+  winGame.togglePause();
+  const t0 = winGame.timeRemaining;
+  winGame.update(1.0);
+  assert.equal(winGame.timeRemaining, t0);
+  winGame.setPaused(false);
+  winGame.setSpeedMultiplier(2);
+  winGame.update(1.0);
+  assert.ok(winGame.timeRemaining <= t0 - 1.9);
 });

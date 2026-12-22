@@ -40,6 +40,10 @@ export class Level2GameManager {
     this.allocatedCount = 0;
     this.mistakes = 0;
     this.score = 0;
+    this.streak = 0;
+    this.maxStreak = 0;
+    this.paused = false;
+    this.speedMultiplier = 1;
     this.gameState = 'playing'; // 'playing' | 'won' | 'lost'
     this.endReason = '';
 
@@ -134,8 +138,23 @@ export class Level2GameManager {
 
   registerMistake(reason, x = 145, y = 350) {
     this.mistakes += 1;
+    this.streak = 0;
     this.effects.spawnFloatingText(x, y, `${reason} (Missed: ${this.mistakes})`, '#f87171');
     this.setFeedback(`${reason} Missed arrivals: ${this.mistakes}`, 'warning');
+  }
+
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    return this.paused;
+  }
+
+  togglePause() {
+    return this.setPaused(!this.paused);
+  }
+
+  setSpeedMultiplier(mult) {
+    this.speedMultiplier = mult === 2 ? 2 : 1;
+    return this.speedMultiplier;
   }
 
   getPatientById(id) {
@@ -484,15 +503,18 @@ export class Level2GameManager {
   }
 
   update(dt) {
+    if (this.paused) return;
+    const simDt = dt * this.speedMultiplier;
+
     if (this.gameState !== 'playing') {
-      this.effects.update(dt);
+      this.effects.update(simDt);
       return;
     }
 
-    this.elapsedTime += dt;
-    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
-    if (this.laneWarningTimer.A > 0) this.laneWarningTimer.A = Math.max(0, this.laneWarningTimer.A - dt);
-    if (this.laneWarningTimer.B > 0) this.laneWarningTimer.B = Math.max(0, this.laneWarningTimer.B - dt);
+    this.elapsedTime += simDt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - simDt);
+    if (this.laneWarningTimer.A > 0) this.laneWarningTimer.A = Math.max(0, this.laneWarningTimer.A - simDt);
+    if (this.laneWarningTimer.B > 0) this.laneWarningTimer.B = Math.max(0, this.laneWarningTimer.B - simDt);
 
     if (this.timeRemaining <= 0) {
       this.gameState = 'lost';
@@ -502,13 +524,13 @@ export class Level2GameManager {
     }
 
     if (this.autoSpawn) {
-      this.laneATimer -= dt;
+      this.laneATimer -= simDt;
       if (this.laneATimer <= 0) {
         this.laneATimer = this.getDynamicInterval('A');
         this.spawnPatientInLane('A');
       }
 
-      this.laneBTimer -= dt;
+      this.laneBTimer -= simDt;
       if (this.laneBTimer <= 0) {
         this.laneBTimer = this.getDynamicInterval('B');
         this.spawnPatientInLane('B');
@@ -516,7 +538,7 @@ export class Level2GameManager {
     }
 
     if (this.enableHazards) {
-      this.hazards.update(dt, {
+      this.hazards.update(simDt, {
         onWarning: () => {
           this.setFeedback(`⚠ ${this.hazards.getLabel()} incoming!`, 'warning');
         },
@@ -526,17 +548,17 @@ export class Level2GameManager {
       });
     }
 
-    this.beds.forEach((b) => b.update(dt));
-    this.staff.forEach((s) => s.update(dt));
-    this.effects.update(dt);
+    this.beds.forEach((b) => b.update(simDt));
+    this.staff.forEach((s) => s.update(simDt));
+    this.effects.update(simDt);
 
     for (let i = this.patients.length - 1; i >= 0; i--) {
       const patient = this.patients[i];
-      patient.update(dt);
+      patient.update(simDt);
 
       if (patient.status === PATIENT_STATUS.PROCESSING) {
         const duration = patient.categoryMeta.processDuration * 0.85; // slightly brisker for Level 2 pacing
-        patient.processProgress = Math.min(1, patient.processProgress + dt / duration);
+        patient.processProgress = Math.min(1, patient.processProgress + simDt / duration);
         if (patient.processProgress >= 1) {
           this.completePatient(patient);
         }
@@ -560,7 +582,11 @@ export class Level2GameManager {
     patient.targetY = L2_EXIT_POINT.y;
 
     this.completedCount += 1;
-    this.score += 150;
+    this.streak += 1;
+    if (this.streak > this.maxStreak) this.maxStreak = this.streak;
+    const bonus = Math.min(75, (this.streak - 1) * 15);
+    this.score += 150 + bonus;
+    this.effects.spawnComboBadge(L2_EXIT_POINT.x, L2_EXIT_POINT.y, this.streak);
 
     this.effects.spawnBurst(L2_EXIT_POINT.x, L2_EXIT_POINT.y, '#34d399', 16);
     this.effects.spawnFloatingText(L2_EXIT_POINT.x, L2_EXIT_POINT.y - 40, `${patient.id} +150`, '#34d399');
@@ -592,6 +618,10 @@ export class Level2GameManager {
       hazardPhase: this.hazards.phase,
       timeRemaining: Math.ceil(this.timeRemaining),
       score: this.score,
+      streak: this.streak,
+      maxStreak: this.maxStreak,
+      paused: this.paused,
+      speedMultiplier: this.speedMultiplier,
       mistakes: this.mistakes,
       maxMistakes: LEVEL2_SETTINGS.maxMistakes,
       progress: this.completedCount,
