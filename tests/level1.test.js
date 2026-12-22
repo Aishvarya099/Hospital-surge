@@ -132,3 +132,25 @@ test('Staff assignment, duplicate prevention, and completion lifecycle', () => {
   assert.equal(game.getHudState().completedCount, 1);
   assert.equal(game.getHudState().score, 100);
 });
+
+test('Level 1 supports pause, 2x speed multiplier, and combo streaks', () => {
+  const game = new GameManager({ autoSpawn: false });
+  game.togglePause();
+  assert.equal(game.paused, true);
+  const beforeTime = game.elapsedTime;
+  game.update(1.0);
+  assert.equal(game.elapsedTime, beforeTime);
+
+  game.setPaused(false);
+  game.setSpeedMultiplier(2);
+  game.update(0.5);
+  assert.ok(game.elapsedTime >= 0.99);
+
+  const p1 = game.patients[0];
+  const p2 = game.patients[1];
+  game.completePatient(p1);
+  game.completePatient(p2);
+  assert.equal(game.streak, 2);
+  assert.equal(game.maxStreak, 2);
+  assert.equal(game.score, 210);
+});

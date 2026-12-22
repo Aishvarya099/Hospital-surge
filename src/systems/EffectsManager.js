@@ -57,6 +57,11 @@ export class EffectsManager {
     });
   }
 
+  spawnComboBadge(x, y, streak) {
+    if (streak < 2) return;
+    this.spawnFloatingText(x, y - 22, `🔥 ${streak}x STREAK!`, '#fbbf24');
+  }
+
   update(dt) {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];

@@ -30,6 +30,10 @@ export class GameManager {
     this.completedCount = 0;
     this.allocatedCount = 0;
     this.score = 0;
+    this.streak = 0;
+    this.maxStreak = 0;
+    this.paused = false;
+    this.speedMultiplier = 1;
 
     this.beds = BED_DEFINITIONS.map((def) => new Bed(def));
     this.staff = STAFF_DEFINITIONS.map((def) => new Staff(def));
@@ -365,28 +369,44 @@ export class GameManager {
     return { ok: true, staffId: staffMember.id, bedId: bed.id, patientId: patient.id };
   }
 
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    return this.paused;
+  }
+
+  togglePause() {
+    return this.setPaused(!this.paused);
+  }
+
+  setSpeedMultiplier(mult) {
+    this.speedMultiplier = mult === 2 ? 2 : 1;
+    return this.speedMultiplier;
+  }
+
   update(dt) {
-    this.elapsedTime += dt;
+    if (this.paused) return;
+    const simDt = dt * this.speedMultiplier;
+    this.elapsedTime += simDt;
 
     if (this.autoSpawn) {
-      this.spawnTimer -= dt;
+      this.spawnTimer -= simDt;
       if (this.spawnTimer <= 0) {
         this.spawnTimer = GAME_CONFIG.spawnIntervalSec;
         this.spawnPatient();
       }
     }
 
-    this.beds.forEach((b) => b.update(dt));
-    this.staff.forEach((s) => s.update(dt));
-    this.effects.update(dt);
+    this.beds.forEach((b) => b.update(simDt));
+    this.staff.forEach((s) => s.update(simDt));
+    this.effects.update(simDt);
 
     for (let i = this.patients.length - 1; i >= 0; i--) {
       const patient = this.patients[i];
-      patient.update(dt);
+      patient.update(simDt);
 
       if (patient.status === PATIENT_STATUS.PROCESSING) {
         const duration = patient.categoryMeta.processDuration;
-        patient.processProgress = Math.min(1, patient.processProgress + dt / duration);
+        patient.processProgress = Math.min(1, patient.processProgress + simDt / duration);
 
         if (patient.processProgress >= 1) {
           this.completePatient(patient);
@@ -411,7 +431,11 @@ export class GameManager {
     patient.targetY = EXIT_TARGET_POINT.y;
 
     this.completedCount += 1;
-    this.score += 100;
+    this.streak += 1;
+    if (this.streak > this.maxStreak) this.maxStreak = this.streak;
+    const bonus = Math.min(50, (this.streak - 1) * 10);
+    this.score += 100 + bonus;
+    this.effects.spawnComboBadge(EXIT_TARGET_POINT.x, EXIT_TARGET_POINT.y, this.streak);
 
     this.effects.spawnBurst(EXIT_TARGET_POINT.x, EXIT_TARGET_POINT.y, '#34d399', 16);
     this.effects.spawnFloatingText(
@@ -448,6 +472,10 @@ export class GameManager {
       completedCount: this.completedCount,
       allocatedCount: this.allocatedCount,
       score: this.score,
+      streak: this.streak,
+      maxStreak: this.maxStreak,
+      paused: this.paused,
+      speedMultiplier: this.speedMultiplier,
       elapsedTime: this.elapsedTime,
       feedback: this.feedback,
     };

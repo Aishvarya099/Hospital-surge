@@ -17,9 +17,10 @@ import { STAFF_STATE } from '../entities/Staff.js';
 export class Renderer {
   constructor(ctx) {
     this.ctx = ctx;
+    this.colorblindMode = false;
   }
 
-  render(game) {
+  render(game, hoverPoint = null) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
@@ -50,6 +51,14 @@ export class Renderer {
     this.drawStaff(ctx, game.staff);
     this.drawPatients(ctx, game.patients);
     this.drawEffects(ctx, game.effects);
+
+    if (hoverPoint && !game.dragState) {
+      this.drawTooltip(ctx, game, hoverPoint);
+    }
+
+    if (game.paused) {
+      this.drawPauseOverlay(ctx);
+    }
   }
 
   drawZones(ctx) {
@@ -325,7 +334,7 @@ export class Renderer {
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(meta.symbol, 0, -1);
+      ctx.fillText(this.colorblindMode ? `${meta.symbol}${p.patternTag}` : meta.symbol, 0, -1);
 
       // Patient ID label
       ctx.fillStyle = '#f1f5f9';
@@ -384,6 +393,38 @@ export class Renderer {
       ctx.fillText(t.text, t.x, t.y);
       ctx.restore();
     });
+  }
+
+  drawTooltip(ctx, game, pt) {
+    const p = game.patients.find((item) => item.containsPoint(pt.x, pt.y));
+    if (!p) return;
+    const text = `${p.id} • ${p.categoryMeta.label} (${p.status})`;
+    ctx.save();
+    ctx.font = '600 11px system-ui, sans-serif';
+    const w = ctx.measureText(text).width + 16;
+    const tx = Math.min(CANVAS_WIDTH - w - 8, Math.max(8, p.x - w / 2));
+    const ty = Math.max(8, p.y - 48);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = p.categoryMeta.color;
+    ctx.lineWidth = 1.5;
+    this.roundRect(ctx, tx, ty, w, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, tx + w / 2, ty + 16);
+    ctx.restore();
+  }
+
+  drawPauseOverlay(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED — Press Space or Pause to Resume', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+    ctx.restore();
   }
 
   roundRect(ctx, x, y, w, h, r) {

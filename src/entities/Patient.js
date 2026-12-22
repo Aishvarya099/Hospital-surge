@@ -47,6 +47,12 @@ export class Patient {
     return RESOURCE_CATEGORIES[this.category] || RESOURCE_CATEGORIES.BLUE;
   }
 
+  get patternTag() {
+    if (this.category === 'BLUE') return 'A';
+    if (this.category === 'AMBER') return 'B';
+    return 'C';
+  }
+
   setHomePosition(x, y, waitingSlotId = this.waitingSlotId) {
     this.homeX = x;
     this.homeY = y;
