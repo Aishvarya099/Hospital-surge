@@ -17,9 +17,17 @@ A fictional 2D top-down hospital resource-management game built with Vite, HTML5
 - **`R`**: Reset current level
 - **`M`**: Mute / Unmute synthesized SFX
 
+## Toolbar Features
+- **Pause / Resume** & **Speed: 1x / 2x** simulation controls
+- **Auto Spawn** toggle and manual **+ Spawn** trigger
+- **SFX** mute toggle (synthesized Web Audio)
+- **Patterns** colorblind-friendly mode
+- **`?` Guide** modal and **High-Score** persistence via `localStorage`
+
 ## Development & Tests
 ```powershell
 npm run dev
 npm run build
-node --test tests/level1.test.js tests/level2.test.js tests/level3.test.js tests/systems.test.js
+npm test
+npm run test:all
 ```
