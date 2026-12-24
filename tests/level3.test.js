@@ -34,3 +34,34 @@ test('Level 3 win condition at 18 completions and timer loss', () => {
   loss.update(0.1);
   assert.equal(loss.gameState, 'lost');
 });
+
+test('Level 3 supports staff reassignment between occupied beds', () => {
+  const game = new Level3GameManager({ autoSpawn: false, enableHazards: false });
+  const blueP = game.patients.find((p) => p.category === 'BLUE');
+  const violetP = game.patients.find((p) => p.category === 'VIOLET');
+
+  assert.equal(game.allocatePatientToBed(blueP.id, 'L3-A1').ok, true);
+  assert.equal(game.allocatePatientToBed(violetP.id, 'L3-G1').ok, true);
+  assert.equal(game.assignStaffToBed('L3-STF-1', 'L3-A1').ok, true);
+  assert.equal(blueP.status, PATIENT_STATUS.PROCESSING);
+
+  assert.equal(game.assignStaffToBed('L3-STF-1', 'L3-G1').ok, true);
+  assert.equal(blueP.status, PATIENT_STATUS.ALLOCATED);
+  assert.equal(blueP.assignedStaffId, null);
+  assert.equal(violetP.status, PATIENT_STATUS.PROCESSING);
+  assert.equal(violetP.assignedStaffId, 'L3-STF-1');
+});
+
+test('Level 3 supports pause and 2x speed multiplier', () => {
+  const game = new Level3GameManager({ autoSpawn: false, enableHazards: false });
+  const start = game.timeRemaining;
+
+  assert.equal(game.togglePause(), true);
+  game.update(0.5);
+  assert.equal(game.timeRemaining, start);
+
+  assert.equal(game.togglePause(), false);
+  game.setSpeedMultiplier(2);
+  game.update(0.5);
+  assert.ok(Math.abs(start - game.timeRemaining - 1.0) < 1e-6);
+});
