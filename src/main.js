@@ -10,6 +10,7 @@ import { Level3GameManager } from './systems/Level3GameManager.js';
 import { Level3Renderer } from './systems/Level3Renderer.js';
 import { SoundManager } from './systems/SoundManager.js';
 import { ScoreStorage } from './systems/ScoreStorage.js';
+import { HAZARD_PHASE } from './systems/HazardManager.js';
 import { buildHudCards } from './ui/HudBuilder.js';
 import { buildHowToPlayMarkup } from './ui/HowToPlayModal.js';
 import { buildSummaryMarkup } from './ui/SummaryModal.js';
@@ -85,6 +86,18 @@ let activeLevel = 1;
 let hoverPoint = null;
 let colorblindMode = false;
 let shownSummaryForState = null;
+const prevCompleted = { level1: 0, level2: 0, level3: 0 };
+const prevHazardPhase = { level2: HAZARD_PHASE.IDLE, level3: HAZARD_PHASE.IDLE };
+
+function resetActiveLevel() {
+  const { game, key } = getActive();
+  shownSummaryForState = null;
+  prevCompleted[key] = 0;
+  if (activeLevel > 1) prevHazardPhase[key] = HAZARD_PHASE.IDLE;
+  closeModal();
+  game.reset();
+  syncToolbarButtons();
+}
 
 function getActive() {
   if (activeLevel === 1) {
@@ -220,9 +233,7 @@ function openSummaryModal(hud, key) {
   modalBackdrop.classList.remove('hidden');
   document.querySelector('#btn-close-summary')?.addEventListener('click', closeModal);
   document.querySelector('#btn-summary-replay')?.addEventListener('click', () => {
-    closeModal();
-    shownSummaryForState = null;
-    getActive().game.reset();
+    resetActiveLevel();
   });
   document.querySelector('#btn-summary-next')?.addEventListener('click', () => {
     switchLevel(activeLevel + 1);
@@ -235,10 +246,7 @@ modalBackdrop.addEventListener('click', (e) => {
 });
 
 btnReset.addEventListener('click', () => {
-  shownSummaryForState = null;
-  closeModal();
-  getActive().game.reset();
-  syncToolbarButtons();
+  resetActiveLevel();
 });
 
 window.addEventListener(
@@ -250,10 +258,7 @@ window.addEventListener(
     },
     onSwitchLevel: (lvl) => switchLevel(lvl),
     onReset: () => {
-      shownSummaryForState = null;
-      closeModal();
-      getActive().game.reset();
-      syncToolbarButtons();
+      resetActiveLevel();
     },
     onToggleMute: () => {
       sound.toggleMute();
@@ -265,6 +270,18 @@ window.addEventListener(
 function renderHud() {
   const { game, key } = getActive();
   const hud = game.getHudState();
+
+  const completed = activeLevel === 1 ? hud.completedCount : hud.progress;
+  if (completed > prevCompleted[key]) sound.playComplete();
+  prevCompleted[key] = completed;
+
+  if (activeLevel > 1) {
+    if (hud.hazardPhase === HAZARD_PHASE.WARNING && prevHazardPhase[key] !== HAZARD_PHASE.WARNING) {
+      sound.playHazard();
+    }
+    prevHazardPhase[key] = hud.hazardPhase;
+  }
+
   storage.saveIfBest(key, hud.score);
   const best = storage.getBest(key);
 
